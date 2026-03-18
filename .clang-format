@@ -1,0 +1,71 @@
+BasedOnStyle: LLVM
+
+# Indentation
+IndentWidth: 4
+TabWidth: 4
+UseTab: Never
+ContinuationIndentWidth: 8
+
+# Longueur de ligne 
+ColumnLimit: 150
+
+# Accolades
+BreakBeforeBraces: Allman
+BraceWrapping:
+  AfterClass: true
+  AfterControlStatement: Always
+  AfterEnum: true
+  AfterFunction: true
+  AfterNamespace: true
+  AfterStruct: true
+  AfterUnion: true
+  BeforeElse: true
+  BeforeCatch: true
+  SplitEmptyFunction: false
+  SplitEmptyRecord: false
+  SplitEmptyNamespace: false
+
+# Fonctions
+AllowShortFunctionsOnASingleLine: None
+AlwaysBreakAfterReturnType: None
+AlwaysBreakBeforeMultilineStrings: true
+
+# Alignements
+AlignAfterOpenBracket: Align
+AlignOperands: true
+AlignTrailingComments: true
+AlignConsecutiveAssignments: true
+AlignConsecutiveDeclarations: false
+
+# Pointeurs et références
+PointerAlignment: Right
+ReferenceAlignment: Right
+
+# Espaces
+SpaceAfterCStyleCast: true
+SpaceBeforeRangeBasedForLoopColon: true
+SpaceBeforeParens: ControlStatements
+SpacesInParentheses: false
+SpacesInAngles: false
+
+# Includes
+SortIncludes: true
+IncludeBlocks: Regroup
+
+# Switch
+IndentCaseLabels: true
+IndentCaseBlocks: true
+
+# Listes d'arguments
+BinPackArguments: false
+BinPackParameters: false
+
+# Retour à la ligne pour expressions longues
+BreakBeforeBinaryOperators: NonAssignment
+BreakBeforeTernaryOperators: true
+
+# Namespace
+NamespaceIndentation: All
+
+# Commentaires
+ReflowComments: true

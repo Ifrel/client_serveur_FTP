@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+
+make SILENT=1 &> /dev/null
+ret=$?
+make clean &> /dev/null
+[ $ret -ne 0 ] && echo -e "\033[91m!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!\n!!!!! LE CODE NE COMPILE PAS !!!!!\n!!!!!     COMMIT ANNULE      !!!!!\n!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!\033[0m"
+exit $ret
