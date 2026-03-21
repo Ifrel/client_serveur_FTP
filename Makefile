@@ -1,13 +1,13 @@
 # --- Configuration du Compilateur ---
 CC       := gcc
-CFLAGS   := -Wall -Wextra -Werror -Isrc/lib -Isrc/client/include -Isrc/serveur/include -MMD
+CFLAGS   := -Wall -Wextra -Werror -Isrc/lib -Isrc/client/include -Isrc/serveur_test/include -MMD
 LDFLAGS  := -lpthread
 
 # --- Dossiers ---
 SRC_DIR  := src
 LIB_DIR  := $(SRC_DIR)/lib
 CLT_DIR  := $(SRC_DIR)/client/src
-SRV_DIR  := $(SRC_DIR)/serveur/src
+SRV_DIR  := $(SRC_DIR)/serveur_test/src
 OBJ_DIR  := obj
 
 # Sources & Objets
