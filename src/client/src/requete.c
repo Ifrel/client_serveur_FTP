@@ -1,0 +1,175 @@
+#include "requete.h"
+
+#include "comm.h"
+#include "log.h"
+
+#include <arpa/inet.h>
+#include <sys/stat.h>
+
+/**
+ * @brief Obtient la taille d'un fichier local.
+ * @param path Chemin vers le fichier.
+ * @return Taille du fichier en octets ou 0 en cas d'erreur.
+ */
+static uint32_t obtenir_taille_fichier(const char *path) {
+    struct stat st;
+    if (stat(path, &st) == 0)
+        return (uint32_t) st.st_size;
+    return 0;
+}
+
+ssize_t serialiser_requete(const request_t *req, void *buffer) {
+    uint8_t *buf  = (uint8_t *) buffer;
+    size_t offset = 0;
+
+    /* Type de requête (32-bit) */
+    uint32_t type_net = htonl((uint32_t) req->type);
+    memcpy(buf + offset, &type_net, sizeof(uint32_t));
+    offset += sizeof(uint32_t);
+
+    /* Nom du fichier */
+    memcpy(buf + offset, req->fichier, MAX_FILENAME);
+    offset += MAX_FILENAME;
+
+    /* Taille du fichier (32-bit) */
+    uint32_t size_net = htonl(req->taille);
+    memcpy(buf + offset, &size_net, sizeof(uint32_t));
+    offset += sizeof(uint32_t);
+
+    /* Utilisateur */
+    memcpy(buf + offset, req->utilisateur, MAX_USER);
+    offset += MAX_USER;
+
+    /* Mot de passe */
+    memcpy(buf + offset, req->mot_de_passe, MAX_PASS);
+    offset += MAX_PASS;
+
+    /* Offset (32-bit) */
+    uint32_t off_net = htonl(req->offset);
+    memcpy(buf + offset, &off_net, sizeof(uint32_t));
+    offset += sizeof(uint32_t);
+
+    return (ssize_t) offset;
+}
+
+int parser_commande(char *line, request_t *req) {
+    char cmd[32];
+    char arg1[MAX_FILENAME];
+    char arg2[MAX_FILENAME];
+    int n;
+
+    init_requete(req);
+    line[strcspn(line, "\n")] = 0; /* Supprimer le \n */
+
+    n = sscanf(line, "%s %s %s", cmd, arg1, arg2);
+    if (n <= 0)
+        return -1;
+
+    if (strcasecmp(cmd, "get") == 0) {
+        if (n < 2)
+            return -1;
+        req->type = GET;
+        strncpy(req->fichier, arg1, MAX_FILENAME - 1);
+    } else if (strcasecmp(cmd, "put") == 0) {
+        if (n < 2)
+            return -1;
+        req->type   = PUT;
+        req->taille = obtenir_taille_fichier(arg1);
+        strncpy(req->fichier, arg1, MAX_FILENAME - 1);
+        if (req->taille == 0) {
+            LOG_ERROR("Fichier local introuvable ou vide: %s\n", arg1);
+            return -1;
+        }
+    } else if (strcasecmp(cmd, "ls") == 0) {
+        req->type = LS;
+    } else if (strcasecmp(cmd, "rm") == 0) {
+        if (n < 2)
+            return -1;
+        req->type = RM;
+        strncpy(req->fichier, arg1, MAX_FILENAME - 1);
+    } else if (strcasecmp(cmd, "login") == 0) {
+        if (n < 3)
+            return -1;
+        req->type = LOGIN;
+        strncpy(req->utilisateur, arg1, MAX_USER - 1);
+        strncpy(req->mot_de_passe, arg2, MAX_PASS - 1);
+    } else if (strcasecmp(cmd, "bye") == 0 || strcasecmp(cmd, "quit") == 0) {
+        req->type = BYE;
+    } else if (strcasecmp(cmd, "pwd") == 0) {
+        req->type = PWD;
+    } else if (strcasecmp(cmd, "cd") == 0) {
+        if (n < 2)
+            return -1;
+        req->type = CD;
+        strncpy(req->fichier, arg1, MAX_FILENAME - 1);
+    } else {
+        LOG_ERROR("Commande inconnue: %s\n", cmd);
+        return -1;
+    }
+    return 0;
+}
+
+ssize_t envoyer_requete(int fd, const request_t *req) {
+    uint8_t buffer[sizeof(request_t)];
+    ssize_t n = serialiser_requete(req, buffer);
+    if (n < 0)
+        return -1;
+    return rio_writen(fd, buffer, (size_t) n);
+}
+
+int recevoir_reponse(int fd, reponse_t *resp) {
+    uint8_t buffer[sizeof(reponse_t)];
+    ssize_t n = rio_readn(fd, buffer, sizeof(reponse_t));
+    if (n <= 0)
+        return -1;
+    deserialiser_reponse(buffer, resp);
+    return 0;
+}
+
+void traiter_reponse(int fd, const reponse_t *resp, const request_t *req) {
+    if (resp->code != REP_OK && resp->code != REP_READY_PUT) {
+        LOG_ERROR("Serveur: %s\n", resp->message);
+        return;
+    }
+
+    if (req->type == GET && resp->code == REP_OK) {
+        char path[MAX_FILENAME + 64];
+        snprintf(path, sizeof(path), "%s%s", CLIENT_STORAGE_DIR, req->fichier);
+
+        int file_fd = open(path, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+        if (file_fd < 0) {
+            LOG_ERROR("Impossible de créer %s: %s\n", path, strerror(errno));
+            return;
+        }
+
+        LOG_INFO("Téléchargement de %s (%u octets)...\n", req->fichier, resp->filesize);
+        char buffer[MAXBUF];
+        uint32_t total = 0;
+        ssize_t n;
+        while (total < resp->filesize) {
+            size_t a_lire = (resp->filesize - total < MAXBUF) ? (resp->filesize - total) : MAXBUF;
+            n             = rio_readn(fd, buffer, a_lire);
+            if (n <= 0)
+                break;
+            Rio_writen(file_fd, buffer, (size_t) n);
+            total += (uint32_t) n;
+        }
+        close(file_fd);
+        LOG_INFO("Téléchargement terminé (%u octets).\n", total);
+    } else if (req->type == LS && resp->code == REP_OK) {
+        char buffer[MAXBUF];
+        uint32_t total = 0;
+        ssize_t n;
+        printf("%sVos fichiers distants:%s\n\n", YELLOW, RESET);
+        while (total < resp->filesize) {
+            size_t a_lire = (resp->filesize - total < MAXBUF) ? (resp->filesize - total) : MAXBUF;
+            n             = rio_readn(fd, buffer, a_lire);
+            if (n <= 0)
+                break;
+            Rio_writen(STDOUT_FILENO, buffer, (size_t) n);
+            total += (uint32_t) n;
+        }
+    } else if (resp->code == REP_OK) {
+        LOG_INFO("Succès: %s\n", resp->message);
+    }
+}
