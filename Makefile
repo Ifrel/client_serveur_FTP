@@ -1,38 +1,39 @@
 # --- Configuration du Compilateur ---
 CC       := gcc
-CFLAGS   := -Wall -Wextra -Werror -Isrc/lib -Isrc/client -Isrc/serveur -MMD
+CFLAGS   := -Wall -Wextra -Werror -Isrc/lib -Isrc/client/include -Isrc/serveur/include -MMD
 LDFLAGS  := -lpthread
 
 # --- Dossiers ---
 SRC_DIR  := src
 LIB_DIR  := $(SRC_DIR)/lib
-CLT_DIR  := $(SRC_DIR)/client
-SRV_DIR  := $(SRC_DIR)/serveur
+CLT_DIR  := $(SRC_DIR)/client/src
+SRV_DIR  := $(SRC_DIR)/serveur/src
 OBJ_DIR  := obj
 
-# --- Sources & Objets ---
-# On récupère tous les fichiers .c dans leurs dossiers respectifs
+# Sources & Objets
 SRC_LIB  := $(wildcard $(LIB_DIR)/*.c)
 SRC_CLT  := $(wildcard $(CLT_DIR)/*.c)
 SRC_SRV  := $(wildcard $(SRV_DIR)/*.c)
+# SRC_REQ  := $(CLT_DIR)/requete.c
 
-# Transformation des chemins source en chemins objets (ex: src/lib/csapp.c -> obj/lib/csapp.o)
+# Transformation des chemins source en chemins objets
 OBJ_LIB  := $(SRC_LIB:$(SRC_DIR)/%.c=$(OBJ_DIR)/%.o)
-OBJ_CLT  := $(SRC_CLT:$(SRC_DIR)/%.c=$(OBJ_DIR)/%.o)
-OBJ_SRV  := $(SRC_SRV:$(SRC_DIR)/%.c=$(OBJ_DIR)/%.o)
+OBJ_CLT  := $(SRC_CLT:$(CLT_DIR)/%.c=$(OBJ_DIR)/client/%.o)
+OBJ_SRV  := $(SRC_SRV:$(SRV_DIR)/%.c=$(OBJ_DIR)/serveur/%.o)
+# OBJ_REQ  := $(OBJ_DIR)/client/requete.o
 
 # --- Exécutables ---
 CLIENT   := client
 SERVEUR  := serveur
 PROGS    := $(CLIENT) $(SERVEUR)
 
-# --- Couleurs & Esthétique ---
-BLUE     := \033[1;34m
-GREEN    := \033[1;32m
-YELLOW   := \033[1;33m
-RED      := \033[1;31m
-CYAN     := \033[1;36m
-RESET    := \033[0m
+# --- Couleurs pour les messages ---
+RESET   := \033[0m
+RED     := \033[31m
+GREEN   := \033[32m
+YELLOW  := \033[33m
+BLUE    := \033[34m
+CYAN    := \033[36m
 
 # --- Règles Principales ---
 .PHONY: all clean disclean format debug asan setup help doc
@@ -49,15 +50,26 @@ $(CLIENT): $(OBJ_CLT) $(OBJ_LIB)
 	@$(CC) $(CFLAGS) $^ -o $@ $(LDFLAGS)
 	@printf "$(GREEN)[OK]$(RESET) Client prêt.\n"
 
-$(SERVEUR): $(OBJ_SRV) $(OBJ_LIB)
+$(SERVEUR): $(OBJ_SRV) $(OBJ_LIB) #$(OBJ_REQ)
 	@printf "$(BLUE)[LINK]$(RESET) Création de l'exécutable serveur...\n"
 	@$(CC) $(CFLAGS) $^ -o $@ $(LDFLAGS)
 	@printf "$(GREEN)[OK]$(RESET) Serveur prêt.\n"
 
-# --- Compilation ---
-$(OBJ_DIR)/%.o: $(SRC_DIR)/%.c
+# Compilation des objets lib
+$(OBJ_DIR)/lib/%.o: $(LIB_DIR)/%.c
 	@printf "$(YELLOW)[CC]$(RESET) Compilation de $<...\n"
 	@$(CC) $(CFLAGS) -c $< -o $@
+
+# Compilation des objets client
+$(OBJ_DIR)/client/%.o: $(CLT_DIR)/%.c
+	@printf "$(YELLOW)[CC]$(RESET) Compilation de $<...\n"
+	@$(CC) $(CFLAGS) -c $< -o $@
+
+# Compilation des objets serveur
+$(OBJ_DIR)/serveur/%.o: $(SRV_DIR)/%.c
+	@printf "$(YELLOW)[CC]$(RESET) Compilation de $<...\n"
+	@$(CC) $(CFLAGS) -c $< -o $@
+
 
 # Inclusion des fichiers de dépendances (.d) générés par -MMD
 -include $(OBJ_LIB:.o=.d) $(OBJ_CLT:.o=.d) $(OBJ_SRV:.o=.d)
