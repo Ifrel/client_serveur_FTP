@@ -54,3 +54,6 @@ dkms.conf
 # debug information files
 *.dwo
 obj/
+.idea/
+serveur_test/
+*.log
