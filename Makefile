@@ -1,13 +1,13 @@
 # --- Configuration du Compilateur ---
 CC       := gcc
-CFLAGS   := -Wall -Wextra -Werror -Isrc/lib -Isrc/client/include -Isrc/serveur_test/include -MMD
+CFLAGS   := -Wall -Wextra -Werror -Isrc/lib -Isrc/client -Isrc/server -MMD
 LDFLAGS  := -lpthread
 
 # --- Dossiers ---
 SRC_DIR  := src
 LIB_DIR  := $(SRC_DIR)/lib
-CLT_DIR  := $(SRC_DIR)/client/src
-SRV_DIR  := $(SRC_DIR)/serveur_test/src
+CLT_DIR  := $(SRC_DIR)/client
+SRV_DIR  := $(SRC_DIR)/server
 OBJ_DIR  := obj
 
 # Sources & Objets
@@ -24,7 +24,7 @@ OBJ_SRV  := $(SRC_SRV:$(SRV_DIR)/%.c=$(OBJ_DIR)/serveur/%.o)
 
 # --- Exécutables ---
 CLIENT   := client
-SERVEUR  := serveur
+SERVEUR  := ftpserver
 PROGS    := $(CLIENT) $(SERVEUR)
 
 # --- Couleurs pour les messages ---
@@ -41,7 +41,7 @@ CYAN    := \033[36m
 all: setup $(PROGS)
 
 setup:
-	@mkdir -p $(OBJ_DIR)/lib $(OBJ_DIR)/client $(OBJ_DIR)/serveur
+	@mkdir -p $(OBJ_DIR)/lib $(OBJ_DIR)/client $(OBJ_DIR)/server
 	@git config --local core.hooksPath .hooks 2>/dev/null || true
 
 # --- Liens (Link) ---

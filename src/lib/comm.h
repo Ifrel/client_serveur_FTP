@@ -167,5 +167,25 @@ static inline ssize_t deserialiser_reponse(const void *buffer, reponse_t *resp) 
 
     return (ssize_t) offset;
 }
+typedef struct
+{
+    typereq_t type;  // Le type de commande
+    char file[MAXLINE];      // Nom du fichier concerné (si applicable)
+    uint32_t taille; // Taille associée (utilisée pour PUT)
+} request_t;
+
+typedef enum
+{
+    OK,
+    NOT_FOUND,
+    UNKOWN_ERR
+
+} typeresp_t;
+
+typedef struct
+{
+    typeresp_t code;
+    uint32_t filesize;
+} response_t;
 
 #endif // COMM_H
