@@ -57,3 +57,6 @@ obj/
 .idea/
 serveur_test/
 *.log
+
+client
+ftpserver
