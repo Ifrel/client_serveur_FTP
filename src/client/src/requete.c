@@ -102,7 +102,43 @@ int parser_commande(char *line, request_t *req) {
             return -1;
         req->type = CD;
         strncpy(req->fichier, arg1, MAX_FILENAME - 1);
-    } else {
+    } else if (strcasecmp(cmd, "mkdir") == 0) {
+        if (n < 2)
+            return -1;
+        req->type = MKDIR;
+        strncpy(req->fichier, arg1, MAX_FILENAME - 1);
+    } else if (strcasecmp(cmd, "adder") == 0) {
+        if (n < 2)
+            return -1;
+        req->type = ADDER;
+        // Taitement de l'argument pour extraire les nombres à additionner (ex: adder ?3&5&2)
+        char *sep = strchr(arg1, '?');
+        if (!sep)            return -1;
+        sep++; // Avancer après le '?' 
+        char *end;
+        char *token = strtok_r(sep, "&", &end);
+        int total = 0;
+        while (token) {
+            total ++;
+            token = strtok_r(NULL, "&", &end);
+        }
+        if (total != 2)
+            return -1;
+            
+        strncpy(req->fichier, arg1, MAX_FILENAME - 1); 
+    } else if (strcasecmp(cmd, "adduser") == 0) {
+        if (n < 2)
+            return -1;
+        char *sep = strchr(arg1, '&');
+        if (!sep)
+            return -1;
+        *sep = '\0';
+        req->type = ADDUSER;
+        strncpy(req->utilisateur, arg1, MAX_USER - 1);
+        strncpy(req->mot_de_passe, sep + 1, MAX_PASS - 1);
+    }
+    
+    else {
         LOG_ERROR("Commande inconnue: %s\n", cmd);
         return -1;
     }

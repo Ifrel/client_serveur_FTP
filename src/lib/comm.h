@@ -43,7 +43,10 @@ typedef enum {
     LOGIN, // Authentification utilisateur
     BYE,   // Fin de session
     PWD,   // Afficher le répertoire courant distant
-    CD     // Changer de répertoire distant
+    CD,     // Changer de répertoire distant
+    MKDIR,  // Créer un répertoire distant
+    ADDER,  // Addition de nombres (ex: adder ?3&5&2)
+    ADDUSER // Ajouter un utilisateur (admin only)
 } typereq_t;
 
 /**

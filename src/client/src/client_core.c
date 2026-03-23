@@ -10,14 +10,17 @@
 static void afficher_aide() {
     printf("\n%s%s--- Commandes disponibles --- %s\n", BOLD, CYAN, RESET);
 
-    printf("  %sls%s                  : %sLister les fichiers sur le serveur%s\n", GREEN, RESET, YELLOW, RESET);
-    printf("  %scd <dossier>%s        : %sChanger de répertoire%s\n", GREEN, RESET, YELLOW, RESET);
-    printf("  %sget <fichier>%s       : %sTélécharger un fichier du serveur%s\n", GREEN, RESET, YELLOW, RESET);
-    printf("  %sput <fichier_local>%s : %sTéléverser un fichier sur le serveur%s\n", GREEN, RESET, YELLOW, RESET);
-    printf("  %srm <fichier>%s        : %sSupprimer un fichier sur le serveur%s\n", GREEN, RESET, YELLOW, RESET);
-    printf("  %spwd%s                 : %sVoir le dossier courant sur le serveur%s\n", GREEN, RESET, YELLOW, RESET);
-    printf("  %sbye / quit%s          : %sSe déconnecter et quitter%s\n", GREEN, RESET, YELLOW, RESET);
-    printf("  %shelp / h%s            : %sAfficher ce message%s\n", GREEN, RESET, YELLOW, RESET);
+    printf("  %sls%s                            : %sLister les fichiers sur le serveur%s\n", GREEN, RESET, YELLOW, RESET);
+    printf("  %scd <dossier>%s                  : %sChanger de répertoire%s\n", GREEN, RESET, YELLOW, RESET);
+    printf("  %sget <fichier>%s                 : %sTélécharger un fichier du serveur%s\n", GREEN, RESET, YELLOW, RESET);
+    printf("  %sput <fichier_local>%s           : %sTéléverser un fichier sur le serveur%s\n", GREEN, RESET, YELLOW, RESET);
+    printf("  %srm <fichier>%s                  : %sSupprimer un fichier sur le serveur%s\n", GREEN, RESET, YELLOW, RESET);
+    printf("  %spwd%s                           : %sVoir le dossier courant sur le serveur%s\n", GREEN, RESET, YELLOW, RESET);
+    printf("  %sbye / quit%s                    : %sSe déconnecter et quitter%s\n", GREEN, RESET, YELLOW, RESET);
+    printf("  %shelp / h%s                      : %sAfficher ce message%s\n", GREEN, RESET, YELLOW, RESET);
+    printf("  %smkdir <dossier>%s               : %sCréer un dossier sur le serveur%s\n", GREEN, RESET, YELLOW, RESET);
+    printf("  %sadder <?param1&param2...>%s     : %sfaire une addition de nombres (ex: adder ?3&5&2)%s\n", GREEN, RESET, YELLOW, RESET);
+    printf("  %sadduser <username>&<password>%s : %sAjouter un utilisateur (admin only)%s\n", GREEN, RESET, YELLOW, RESET);
 
     printf("%s------------------------------%s\n\n", CYAN, RESET);
 }
