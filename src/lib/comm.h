@@ -1,7 +1,11 @@
 #ifndef COMM_H
 #define COMM_H
 
+#include "colors.h"
 #include "csapp.h"
+
+#include <stddef.h>
+#include <stdio.h>
 
 /**
  * @file comm.h
@@ -19,14 +23,6 @@
 #define MAX_MSG 512
 #define MAX_USER 64
 #define MAX_PASS 64
-
-// Couleurs pour les messages dans le terminal
-#define RESET "\033[0m"
-#define BOLD "\033[1m"
-#define CYAN "\033[36m"
-#define GREEN "\033[32m"
-#define YELLOW "\033[33m"
-#define RED "\033[31m"
 
 /// @brief Port d'écoute par défaut du serveur FTP
 #define PORT_ECOUTE_SERVEUR 2121
@@ -56,37 +52,92 @@ typedef enum {
 typedef struct {
     typereq_t type;              // Type de la requête
     char fichier[MAX_FILENAME];  // Nom du fichier concerné
-    uint32_t taille;             // Taille du fichier (pour PUT)
+    size_t taille;               // Taille du fichier (pour PUT)
     char utilisateur[MAX_USER];  // Nom d'utilisateur (pour LOGIN)
     char mot_de_passe[MAX_PASS]; // Mot de passe (pour LOGIN)
     uint32_t offset;             // Offset pour reprise de transfert
 } request_t;
 
-//TODO: A MODIFIER SELON LE CODE SERVEUR (le code actuel sert à tester le client)
 /**
  * @enum typeresp_t
  * @brief Codes de réponse du serveur.
  */
 typedef enum {
-    REP_OK,             // Succès
-    REP_FILE_NOT_FOUND, // Fichier non trouvé
-    REP_ERR,            // Erreur générique
-    REP_AUTH_FAILED,    // Échec d'authentification
-    REP_READY_PUT       // Prêt à recevoir (pour PUT)
+    OK,          // Succès
+    NOT_FOUND,   // Fichier ou dossier non trouvé
+    AUTH_FAILED, // Échec d'authentification
+    READY_PUT,   // Prêt à recevoir (pour PUT)
+    UNKNOWN_ERR  // Erreur générique
 } typeresp_t;
 
-//TODO: A MODIFIER SELON LE CODE SERVEUR (le code actuel sert à tester le client)
 /**
- * @struct reponse_t
+ * @struct response_t
  * @brief Structure formatée pour les réponses serveur.
  */
 typedef struct {
-    typeresp_t code;       // Code de retour
-    uint32_t filesize;     // Taille des données associées
-    char message[MAX_MSG]; // Message textuel informatif
-} reponse_t;
+    typeresp_t code; // Code de retour
+    size_t filesize; // Taille des données associées
+    char message[MAX_MSG];
+} response_t;
 
 /*  FONCTIONS COMMUNES  */
+
+static inline char *typereq_to_str(typereq_t trq) {
+    switch (trq) {
+        case GET:
+            return "GET";
+        case PUT:
+            return "PUT";
+        case LS:
+            return "LS";
+        case RM:
+            return "RM";
+        case LOGIN:
+            return "LOGIN";
+        case BYE:
+            return "BYE";
+        case PWD:
+            return "PWD";
+        case CD:
+            return "CD";
+    }
+    return "";
+}
+
+static inline char *typerep_to_str(typeresp_t trp) {
+    switch (trp) {
+        case OK:
+            return "OK";
+        case NOT_FOUND:
+            return "NOT_FOUND";
+        case AUTH_FAILED:
+            return "AUTH_FAILED";
+        case READY_PUT:
+            return "READY_PUT";
+        case UNKNOWN_ERR:
+            return "UNKNOWN_ERR";
+    }
+    return "";
+}
+
+static inline void print_request(request_t *req) {
+    fprintf(stderr, "req[%p]={\n", (void *) req);
+    fprintf(stderr, "  type='%s'\n", typereq_to_str(req->type));
+    fprintf(stderr, "  fichier='%s'\n", req->fichier);
+    fprintf(stderr, "  taille='%ld'\n", req->taille);
+    fprintf(stderr, "  utilisateur='%s'\n", req->utilisateur);
+    fprintf(stderr, "  mot_de_passe='%s'\n", req->mot_de_passe);
+    fprintf(stderr, "  offset='%u'\n", req->offset);
+    fprintf(stderr, "}\n");
+}
+
+static inline void print_response(response_t *rep) {
+    fprintf(stderr, "rep[%p]={\n", (void *) rep);
+    fprintf(stderr, "  code='%s'\n", typerep_to_str(rep->code));
+    fprintf(stderr, "  filesize='%ld'\n", rep->filesize);
+    fprintf(stderr, "  message='%s'\n", rep->message);
+    fprintf(stderr, "}\n");
+}
 
 /**
  * @brief Initialise une nouvelle structure request_t avec des valeurs 0 par défaut .
@@ -133,25 +184,23 @@ static inline ssize_t deserialiser_requete(const void *buffer, request_t *req) {
     return (ssize_t) offset;
 }
 
-
-//TODO: A MODIFIER SELON LE CODE SERVEUR (le code actuel sert à tester le client)
+// TODO: A MODIFIER SELON LE CODE SERVEUR (le code actuel sert à tester le client)
 /**
- * @brief Initialise une nouvelle structure reponse_t avec des valeurs 0 par défaut.
+ * @brief Initialise une nouvelle structure response_t avec des valeurs 0 par défaut.
  * @param resp Pointeur vers la réponse à initialiser.
  */
-static inline void init_reponse(reponse_t *resp) {
-    memset(resp, 0, sizeof(reponse_t));
+static inline void init_response(response_t *resp) {
+    memset(resp, 0, sizeof(response_t));
 }
 
-
-//TODO: A MODIFIER SELON LE CODE SERVEUR (le code actuel sert à tester le client)
+// TODO: A MODIFIER SELON LE CODE SERVEUR (le code actuel sert à tester le client)
 /**
  * @brief Désérialise une réponse reçue du réseau.
  * @param buffer Le buffer contenant la réponse sérialisée.
- * @param resp Pointeur vers la structure reponse_t à remplir.
+ * @param resp Pointeur vers la structure response_t à remplir.
  * @return Le nombre d'octets lus ou -1 en cas d'erreur.
  */
-static inline ssize_t deserialiser_reponse(const void *buffer, reponse_t *resp) {
+static inline ssize_t deserialiser_response(const void *buffer, response_t *resp) {
     const uint8_t *buf = (const uint8_t *) buffer;
     size_t offset      = 0;
 
@@ -160,9 +209,9 @@ static inline ssize_t deserialiser_reponse(const void *buffer, reponse_t *resp) 
     offset += sizeof(uint32_t);
     resp->code = (typeresp_t) ntohl(code_net);
 
-    uint32_t size_net;
-    memcpy(&size_net, buf + offset, sizeof(uint32_t));
-    offset += sizeof(uint32_t);
+    size_t size_net;
+    memcpy(&size_net, buf + offset, sizeof(size_t));
+    offset += sizeof(size_t);
     resp->filesize = ntohl(size_net);
 
     memcpy(resp->message, buf + offset, MAX_MSG);
@@ -170,25 +219,5 @@ static inline ssize_t deserialiser_reponse(const void *buffer, reponse_t *resp) 
 
     return (ssize_t) offset;
 }
-typedef struct
-{
-    typereq_t type;  // Le type de commande
-    char file[MAXLINE];      // Nom du fichier concerné (si applicable)
-    uint32_t taille; // Taille associée (utilisée pour PUT)
-} request_t;
-
-typedef enum
-{
-    OK,
-    NOT_FOUND,
-    UNKOWN_ERR
-
-} typeresp_t;
-
-typedef struct
-{
-    typeresp_t code;
-    uint32_t filesize;
-} response_t;
 
 #endif // COMM_H

@@ -1,3 +1,7 @@
--I 
-./src/lib/
 -Wall
+-I
+./src/lib/
+-I
+./src/client/include/
+-I
+./src/server/include/

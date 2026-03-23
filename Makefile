@@ -1,13 +1,13 @@
 # --- Configuration du Compilateur ---
 CC       := gcc
-CFLAGS   := -Wall -Wextra -Werror -Isrc/lib -Isrc/client -Isrc/server -MMD
+CFLAGS   := -Wall -Wextra -Werror -Isrc/lib -Isrc/client/include -Isrc/server/include -MMD
 LDFLAGS  := -lpthread
 
 # --- Dossiers ---
 SRC_DIR  := src
 LIB_DIR  := $(SRC_DIR)/lib
-CLT_DIR  := $(SRC_DIR)/client
-SRV_DIR  := $(SRC_DIR)/server
+CLT_DIR  := $(SRC_DIR)/client/src
+SRV_DIR  := $(SRC_DIR)/server/src
 OBJ_DIR  := obj
 
 # Sources & Objets
@@ -19,12 +19,12 @@ SRC_SRV  := $(wildcard $(SRV_DIR)/*.c)
 # Transformation des chemins source en chemins objets
 OBJ_LIB  := $(SRC_LIB:$(SRC_DIR)/%.c=$(OBJ_DIR)/%.o)
 OBJ_CLT  := $(SRC_CLT:$(CLT_DIR)/%.c=$(OBJ_DIR)/client/%.o)
-OBJ_SRV  := $(SRC_SRV:$(SRV_DIR)/%.c=$(OBJ_DIR)/serveur/%.o)
+OBJ_SRV  := $(SRC_SRV:$(SRV_DIR)/%.c=$(OBJ_DIR)/server/%.o)
 # OBJ_REQ  := $(OBJ_DIR)/client/requete.o
 
 # --- Exécutables ---
 CLIENT   := client
-SERVEUR  := ftpserver
+SERVEUR  := server
 PROGS    := $(CLIENT) $(SERVEUR)
 
 # --- Couleurs pour les messages ---
@@ -66,7 +66,7 @@ $(OBJ_DIR)/client/%.o: $(CLT_DIR)/%.c
 	@$(CC) $(CFLAGS) -c $< -o $@
 
 # Compilation des objets serveur
-$(OBJ_DIR)/serveur/%.o: $(SRV_DIR)/%.c
+$(OBJ_DIR)/server/%.o: $(SRV_DIR)/%.c
 	@printf "$(YELLOW)[CC]$(RESET) Compilation de $<...\n"
 	@$(CC) $(CFLAGS) -c $< -o $@
 

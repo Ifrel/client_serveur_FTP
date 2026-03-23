@@ -8,20 +8,20 @@
 /* $begin unixerror */
 void unix_error(char *msg) /* unix-style error */
 {
-    fprintf(stderr, "%s: %s\n", msg, strerror(errno));
+    fprintf(stderr, "[%d] %s: %s\n", getpid(), msg, strerror(errno));
     exit(0);
 }
 /* $end unixerror */
 
 void posix_error(int code, char *msg) /* posix-style error */
 {
-    fprintf(stderr, "%s: %s\n", msg, strerror(code));
+    fprintf(stderr, "[%d] %s: %s\n", getpid(), msg, strerror(code));
     exit(0);
 }
 
 void dns_error(char *msg) /* dns-style error */
 {
-    fprintf(stderr, "%s: DNS error %d\n", msg, h_errno);
+    fprintf(stderr, "[%d] %s: DNS error %d\n", getpid(), msg, h_errno);
     exit(0);
 }
 
@@ -496,22 +496,18 @@ void V(sem_t *sem) {
  * rio_readn - robustly read n bytes (unbuffered)
  */
 /* $begin rio_readn */
-ssize_t rio_readn(int fd, void *usrbuf, size_t n)
-{
+ssize_t rio_readn(int fd, void *usrbuf, size_t n) {
     size_t nleft = n;
     ssize_t nread;
     char *bufp = usrbuf;
 
-    while (nleft > 0)
-    {
-        if ((nread = read(fd, bufp, nleft)) < 0)
-        {
+    while (nleft > 0) {
+        if ((nread = read(fd, bufp, nleft)) < 0) {
             if (errno == EINTR) /* interrupted by sig handler return */
                 nread = 0;      /* and call read() again */
             else
                 return -1; /* errno set by read() */
-        }
-        else if (nread == 0)
+        } else if (nread == 0)
             break; /* EOF */
         nleft -= nread;
         bufp += nread;

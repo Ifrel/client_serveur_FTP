@@ -153,22 +153,22 @@ ssize_t envoyer_requete(int fd, const request_t *req) {
     return rio_writen(fd, buffer, (size_t) n);
 }
 
-int recevoir_reponse(int fd, reponse_t *resp) {
-    uint8_t buffer[sizeof(reponse_t)];
-    ssize_t n = rio_readn(fd, buffer, sizeof(reponse_t));
+int recevoir_reponse(int fd, response_t *resp) {
+    uint8_t buffer[sizeof(response_t)];
+    ssize_t n = rio_readn(fd, buffer, sizeof(response_t));
     if (n <= 0)
         return -1;
-    deserialiser_reponse(buffer, resp);
+    deserialiser_response(buffer, resp);
     return 0;
 }
 
-void traiter_reponse(int fd, const reponse_t *resp, const request_t *req) {
-    if (resp->code != REP_OK && resp->code != REP_READY_PUT) {
+void traiter_reponse(int fd, const response_t *resp, const request_t *req) {
+    if (resp->code != OK && resp->code != READY_PUT) {
         LOG_ERROR("Serveur: %s\n", resp->message);
         return;
     }
 
-    if (req->type == GET && resp->code == REP_OK) {
+    if (req->type == GET && resp->code == OK) {
         char path[MAX_FILENAME + 64];
         snprintf(path, sizeof(path), "%s%s", CLIENT_STORAGE_DIR, req->fichier);
 
@@ -192,7 +192,7 @@ void traiter_reponse(int fd, const reponse_t *resp, const request_t *req) {
         }
         close(file_fd);
         LOG_INFO("Téléchargement terminé (%u octets).\n", total);
-    } else if (req->type == LS && resp->code == REP_OK) {
+    } else if (req->type == LS && resp->code == OK) {
         char buffer[MAXBUF];
         uint32_t total = 0;
         ssize_t n;
@@ -205,7 +205,7 @@ void traiter_reponse(int fd, const reponse_t *resp, const request_t *req) {
             Rio_writen(STDOUT_FILENO, buffer, (size_t) n);
             total += (uint32_t) n;
         }
-    } else if (resp->code == REP_OK) {
+    } else if (resp->code == OK) {
         LOG_INFO("Succès: %s\n", resp->message);
     }
 }

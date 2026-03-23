@@ -58,5 +58,5 @@ obj/
 serveur_test/
 *.log
 
-client
-ftpserver
+./client
+./server

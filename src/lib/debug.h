@@ -11,7 +11,10 @@
                         " : " format,                                          \
             __FILE__, __LINE__, ##__VA_ARGS__);                                \
   } while (0)
+
+#define do_debug(action) action
 #else
 #define debug(format, ...)
+#define do_debug(action)
 #endif
 #endif // __DEBUG_H__

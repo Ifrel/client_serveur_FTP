@@ -54,12 +54,13 @@ static inline void log_internal(const char *level, const char *color, const char
     if (strcmp(level, "DEBUG") == 0)
         fprintf(g_log_file, "[%s] [%s] [%s:%d] ", log_time(), level, file, line);
     else
-        fprintf(stream, "%s[%s]", color, level);
+        fprintf(stream, "%s[%s] ", color, level);
 
     va_start(args, fmt);
     vfprintf(stream, fmt, args);
     va_end(args);
     fprintf(stream, "%s", COLOR_RESET);
+    fflush(stream);
 
     /* Écriture dans le fichier log sans couleur */
     if (g_log_file) {
@@ -84,7 +85,7 @@ static inline void log_close() {
 /**
  * @brief Macros utilitaires pour simplifier l'appel aux logs.
  */
-#define LOG_INFO(fmt, ...) log_internal("INFO ", COLOR_INFO, __FILE__, __LINE__, stdout, fmt, ##__VA_ARGS__)
+#define LOG_INFO(fmt, ...) log_internal("INFO", COLOR_INFO, __FILE__, __LINE__, stdout, fmt, ##__VA_ARGS__)
 #define LOG_ERROR(fmt, ...) log_internal("ERROR", COLOR_ERROR, __FILE__, __LINE__, stderr, fmt, ##__VA_ARGS__)
 
 #ifndef NDEBUG

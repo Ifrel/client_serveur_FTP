@@ -44,7 +44,7 @@ ssize_t envoyer_requete(int fd, const request_t *req);
  * @param resp Pointeur vers la structure reponse_t à remplir.
  * @return 0 en cas de succès, -1 sinon.
  */
-int recevoir_reponse(int fd, reponse_t *resp);
+int recevoir_reponse(int fd, response_t *resp);
 
 /**
  * @brief Traite la réponse reçue et effectue les actions nécessaires (ex: lecture de fichier).
@@ -52,6 +52,6 @@ int recevoir_reponse(int fd, reponse_t *resp);
  * @param resp La réponse reçue du serveur.
  * @param req La requête originale qui a généré cette réponse.
  */
-void traiter_reponse(int fd, const reponse_t *resp, const request_t *req);
+void traiter_reponse(int fd, const response_t *resp, const request_t *req);
 
 #endif // REQUETE_H

@@ -56,9 +56,9 @@ static int lire_entree_avec_timeout(char *buf, int max_len, const char *label) {
  * @return 0 si succès, -1 si erreur
  */
 static int gerer_televersement(client_context_t *context, request_t *req) {
-    reponse_t resp;
+    response_t resp;
     // Attendre la réponse du serveur pour savoir s'il est prêt à recevoir le fichier
-    if (recevoir_reponse(context->clientfd, &resp) == 0 && resp.code == REP_READY_PUT) {
+    if (recevoir_reponse(context->clientfd, &resp) == 0 && resp.code == READY_PUT) {
         LOG_INFO("Envoi de %s...\n", req->fichier);
         int fd = open(req->fichier, O_RDONLY, 0);
         if (fd < 0)
@@ -121,8 +121,8 @@ int client_authentifier(client_context_t *context) {
     envoyer_requete(context->clientfd, &req);
 
     // Attendre la réponse du serveur
-    reponse_t resp;
-    if (recevoir_reponse(context->clientfd, &resp) == 0 && resp.code == REP_OK) {
+    response_t resp;
+    if (recevoir_reponse(context->clientfd, &resp) == 0 && resp.code == OK) {
         printf("\n[%sSuccès%s] %s\n", GREEN, RESET, resp.message);
         strncpy(context->user, user, MAX_USER - 1);
         return 0;
@@ -134,7 +134,7 @@ int client_authentifier(client_context_t *context) {
 void client_boucle_principale(client_context_t *context) {
     char buf[MAXLINE];
     request_t req;
-    reponse_t resp;
+    response_t resp;
     afficher_aide();
 
     while (1) {
@@ -161,7 +161,7 @@ void client_boucle_principale(client_context_t *context) {
         } else {
             if (recevoir_reponse(context->clientfd, &resp) < 0)
                 break;
-            if ((req.type == CD || req.type == PWD) && resp.code == REP_OK)
+            if ((req.type == CD || req.type == PWD) && resp.code == OK)
                 strncpy(context->path, resp.message, MAX_NAME_LEN - 1);
             else
                 traiter_reponse(context->clientfd, &resp, &req);
