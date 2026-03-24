@@ -16,26 +16,6 @@
 
 // ----------------------------------------------------- //
 
-// request_t reqfrombuf(uint8_t *buf)
-// {
-//     request_t req;
-//     size_t off = 0;
-//     req.type   = (typereq_t) buf[off++];
-//     memcpy(req.file, buf + off, MAXLINE);
-//     off += MAXLINE;
-//     req.taille = ntohl(buf[off]);
-//
-//     return req;
-// }
-
-// void buffromresp(response_t rep, uint8_t *buf) {
-//   size_t off = 0;
-//
-//
-// }
-//
-//
-
 static inline void get_full_server_path(char *res, char *filename) {
     snprintf(res, MAX_FILENAME, "%s/%s", SERVER_STORAGE_DIR, (filename) ? filename : "");
 }

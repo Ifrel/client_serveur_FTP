@@ -1,18 +1,11 @@
 #include "debug.h"
 #include "server_core.h"
+#include "server_handlers.h"
 
 #include <getopt.h>
 #include <netinet/in.h>
-#include <stddef.h>
-#include <stdint.h>
-#include <stdio.h>
 
 
-void SIGINT_hdlr(int sig) {
-    (void)sig;
-    Kill(-getpgrp(), SIGINT);
-    exit(0); // comme on envoie un SIGINT au groupe, tout processus fils qui reçoit un SIGINT envoie un SIGINT au groupe ... -> récursion infinie
-}
 
 // ----------------------------------------------------- //
 
