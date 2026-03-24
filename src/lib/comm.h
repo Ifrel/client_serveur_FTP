@@ -20,9 +20,11 @@
 
 #define MAX_FILENAME 256
 #define MAX_NAME_LEN 256
+#define MAX_PATH_LEN 4096
 #define MAX_MSG 512
 #define MAX_USER 64
 #define MAX_PASS 64
+#define FILE_CHUNK_SIZE 2048
 
 /// @brief Port d'écoute par défaut du serveur FTP
 #define PORT_ECOUTE_SERVEUR 2121
@@ -99,6 +101,12 @@ static inline char *typereq_to_str(typereq_t trq) {
         case PWD:
             return "PWD";
         case CD:
+            return "CD";
+        case MKDIR:
+            return "CD";
+        case ADDER:
+            return "CD";
+        case ADDUSER:
             return "CD";
     }
     return "";

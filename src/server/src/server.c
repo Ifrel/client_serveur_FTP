@@ -10,8 +10,8 @@
 
 void SIGINT_hdlr(int sig) {
     (void)sig;
-    Kill(-getpgrp(), SIGTERM);
-    // exit(0); // comme on envoie un SIGINT au groupe, tout processus fils qui reçoit un SIGINT envoie un SIGINT au groupe ... -> récursion infinie
+    Kill(-getpgrp(), SIGINT);
+    exit(0); // comme on envoie un SIGINT au groupe, tout processus fils qui reçoit un SIGINT envoie un SIGINT au groupe ... -> récursion infinie
 }
 
 // ----------------------------------------------------- //

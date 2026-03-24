@@ -5,6 +5,7 @@
 #include "global.h"
 #include "requete.h"
 
+#include <errno.h>
 #include <fcntl.h>
 #include <netinet/in.h>
 #include <stddef.h>
@@ -44,6 +45,8 @@ static inline uint32_t get_size_server_path(char *filename) {
     get_full_server_path(path, filename);
     return file_size(path);
 }
+
+static char *current_path = SERVER_STORAGE_DIR;
 
 ssize_t serialiser_reponse(const response_t *rep, void *buffer) {
     const uint8_t *buf  = (const uint8_t *) buffer;
@@ -87,17 +90,26 @@ size_t send_resp_hdr(int fd, response_t *rep) {
 // }
 //
 size_t get(int fd, request_t *req) {
+
+    // UTILISER MMAP ? ou tout lire d'un coup
+
     rio_t rio                    = {0};
     char full_path[MAX_FILENAME] = {0};
     get_full_server_path(full_path, req->fichier);
+
+    response_t rep = {0};
+    rep.code       = OK;
+    rep.filesize   = file_size(full_path);
+    send_resp_hdr(fd, &rep);
+
     int file_fd = Open(full_path, O_RDONLY, 0);
     Lseek(file_fd, req->offset, SEEK_SET);
     Rio_readinitb(&rio, file_fd);
 
-    uint8_t buf[MAXBUF] = {0};
+    uint8_t buf[FILE_CHUNK_SIZE] = {0};
     size_t n = req->offset, r = 0;
 
-    while ((r = Rio_readnb(&rio, buf, MAXBUF)) > 0) {
+    while ((r = Rio_readnb(&rio, buf, FILE_CHUNK_SIZE)) > 0) {
         n += r;
         Rio_writen(fd, buf, r);
     }
@@ -105,6 +117,7 @@ size_t get(int fd, request_t *req) {
 }
 
 size_t put(int fd, request_t *req) {
+
     char full_path[MAX_FILENAME] = {0};
     get_full_server_path(full_path, req->fichier);
 
@@ -113,19 +126,38 @@ size_t put(int fd, request_t *req) {
     int file_fd = Open(full_path, flags, DEF_MODE);
     Lseek(file_fd, req->offset, SEEK_SET);
 
-    uint8_t buf[MAXBUF] = {0};
+    uint8_t buf[FILE_CHUNK_SIZE] = {0};
     size_t n = req->offset, r = 0;
 
-    while ((r = Rio_readn(fd, buf, MAXBUF)) > 0) {
+    while ((r = Rio_readn(fd, buf, FILE_CHUNK_SIZE)) > 0) {
         Rio_writen(file_fd, buf, r);
     }
 
     return n; // TODO à changer
 }
 
-// int ls(int fd, request_t *req) {
-//
-// }
+int ls(int fd) {
+    char cmd[MAX_PATH_LEN] = {0};
+    snprintf(cmd, MAX_PATH_LEN, "ls %s", current_path);
+    FILE *f_ls      = popen(cmd, "r");
+    response_t rep  = {0};
+    rep.code        = OK;
+    char line[1024] = {0};
+
+    uint8_t buf[MAXBUF] = {0};
+    size_t total        = 0;
+
+    while (Fgets(line, sizeof(line), f_ls)) {
+        strncat((char *) buf, line, sizeof(buf) - 1 - strlen((char *) buf));
+    }
+    rep.filesize = strlen((char *) buf);
+    send_resp_hdr(fd, &rep);
+
+    Rio_writen(fd, buf, strlen((char *) buf));
+
+    pclose(f_ls);
+    return total;
+}
 //
 // int rm(char *filename) {
 //   return 0;
@@ -179,20 +211,15 @@ int treat_request(int fd, request_t *req) {
             break;
     }
 
-    rep.code = OK; // TODO à modifier
     switch (req->type) {
         case GET:
-            rep.filesize = get_size_server_path(req->fichier);
-            send_resp_hdr(fd, &rep);
             get(fd, req);
             break;
         case PUT:
-            send_resp_hdr(fd, &rep);
-            // put(fd, req->fichier);
+            put(fd, req);
             break;
         case LS:
-            send_resp_hdr(fd, &rep);
-            // ls(fd, req);
+            ls(fd);
             break;
         case RM:
             send_resp_hdr(fd, &rep);
@@ -207,6 +234,12 @@ int treat_request(int fd, request_t *req) {
             break;
         case BYE:
             return 0;
+        case MKDIR:
+            break;
+        case ADDER:
+            break;
+        case ADDUSER:
+            break;
     }
 
     // request_t req = reqfrombuf(buf);

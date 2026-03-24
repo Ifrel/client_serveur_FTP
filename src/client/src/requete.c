@@ -1,6 +1,8 @@
 #include "requete.h"
 
 #include "comm.h"
+#include "csapp.h"
+#include "global.h"
 #include "log.h"
 
 #include <arpa/inet.h>
@@ -179,11 +181,11 @@ void traiter_reponse(int fd, const response_t *resp, const request_t *req) {
         }
 
         LOG_INFO("Téléchargement de %s (%u octets)...\n", req->fichier, resp->filesize);
-        char buffer[MAXBUF];
+        char buffer[FILE_CHUNK_SIZE];
         uint32_t total = 0;
         ssize_t n;
         while (total < resp->filesize) {
-            size_t a_lire = (resp->filesize - total < MAXBUF) ? (resp->filesize - total) : MAXBUF;
+            size_t a_lire = (resp->filesize - total < FILE_CHUNK_SIZE) ? (resp->filesize - total) : FILE_CHUNK_SIZE;
             n             = rio_readn(fd, buffer, a_lire);
             if (n <= 0)
                 break;
