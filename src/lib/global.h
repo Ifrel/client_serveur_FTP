@@ -44,7 +44,7 @@ static inline void Mkdir(char *dirname) {
     }
 }
 
-static inline struct sockaddr_in get_slave_infos(char *hostname, int port) {
+static inline struct sockaddr_in get_server_infos(char *hostname, int port) {
     struct addrinfo hints;
     struct addrinfo *slave_info;
     struct sockaddr_in *slave_addr;
