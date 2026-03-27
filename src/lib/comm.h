@@ -34,17 +34,18 @@
  * @brief Types de requêtes supportés par le protocole.
  */
 typedef enum {
-    GET,   // Télécharger un fichier distant
-    PUT,   // Téléverser un fichier local
-    LS,    // Lister les fichiers distants
-    RM,    // Supprimer un fichier distant
-    LOGIN, // Authentification utilisateur
-    BYE,   // Fin de session
-    PWD,   // Afficher le répertoire courant distant
-    CD,     // Changer de répertoire distant
-    MKDIR,  // Créer un répertoire distant
-    ADDER,  // Addition de nombres (ex: adder ?3&5&2)
-    ADDUSER // Ajouter un utilisateur (admin only)
+    GET,           // Télécharger un fichier distant
+    PUT,           // Téléverser un fichier local
+    LS,            // Lister les fichiers distants
+    RM,            // Supprimer un fichier distant
+    LOGIN,         // Authentification utilisateur
+    BYE,           // Fin de session
+    PWD,           // Afficher le répertoire courant distant
+    CD,            // Changer de répertoire distant
+    MKDIR,         // Créer un répertoire distant
+    ADDER,         // Addition de nombres (ex: adder ?3&5&2)
+    ADDUSER,       // Ajouter un utilisateur (admin only)
+    SLAVE_REGISTER // Un slave s'enregistre
 } typereq_t;
 
 /**
@@ -68,7 +69,9 @@ typedef enum {
     OK,          // Succès
     NOT_FOUND,   // Fichier ou dossier non trouvé
     AUTH_FAILED, // Échec d'authentification
+    AUTH_NEEDED, // Authentification necessaire
     READY_PUT,   // Prêt à recevoir (pour PUT)
+    REDIRECTION, // Indique qu'il faut se déconnecter et se reconnecter à un slave
     UNKNOWN_ERR  // Erreur générique
 } typeresp_t;
 
@@ -108,6 +111,8 @@ static inline char *typereq_to_str(typereq_t trq) {
             return "CD";
         case ADDUSER:
             return "CD";
+        case SLAVE_REGISTER:
+            return "SLAVE_REGISTER";
     }
     return "";
 }
@@ -120,8 +125,12 @@ static inline char *typerep_to_str(typeresp_t trp) {
             return "NOT_FOUND";
         case AUTH_FAILED:
             return "AUTH_FAILED";
+        case AUTH_NEEDED:
+            return "AUTH_NEEDED";
         case READY_PUT:
             return "READY_PUT";
+        case REDIRECTION:
+            return "REDIRECTION";
         case UNKNOWN_ERR:
             return "UNKNOWN_ERR";
     }
@@ -192,7 +201,6 @@ static inline ssize_t deserialiser_requete(const void *buffer, request_t *req) {
     return (ssize_t) offset;
 }
 
-// TODO: A MODIFIER SELON LE CODE SERVEUR (le code actuel sert à tester le client)
 /**
  * @brief Initialise une nouvelle structure response_t avec des valeurs 0 par défaut.
  * @param resp Pointeur vers la réponse à initialiser.
@@ -201,7 +209,6 @@ static inline void init_response(response_t *resp) {
     memset(resp, 0, sizeof(response_t));
 }
 
-// TODO: A MODIFIER SELON LE CODE SERVEUR (le code actuel sert à tester le client)
 /**
  * @brief Désérialise une réponse reçue du réseau.
  * @param buffer Le buffer contenant la réponse sérialisée.
