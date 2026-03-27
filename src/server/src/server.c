@@ -1,50 +1,42 @@
+#include "comm.h"
 #include "debug.h"
+#include "global.h"
 #include "server_core.h"
 #include "server_handlers.h"
 
+#include <bits/getopt_core.h>
 #include <getopt.h>
-#include <netinet/in.h>
+#include <stdbool.h>
+#include <stddef.h>
 
+#define DEFAULT_NB_PROC 5
 
+// ----------------------------------------------------- //
+
+struct option serv_longopts[] = {{"help", no_argument, NULL, 'h'},
+                                 {"pool-size", required_argument, NULL, 'p'},
+                                 {"master", no_argument, NULL, 'm'},
+                                 {"slave", required_argument, NULL, 's'},
+                                 {NULL, 0, NULL, 0}};
+
+char *serv_desc[][2] = {{"print this message", ""},
+                        {"choose the number of worker process (default is " xstr(DEFAULT_NB_PROC) ")", "nb-procs"},
+                        {"make this server a master server", ""},
+                        {"make this server a slave server (takes the master server address)", "address"},
+                        {0, 0}};
+
+size_t serv_nb_flags = (sizeof(serv_longopts) / sizeof(serv_longopts[0])) - 1;
 
 // ----------------------------------------------------- //
 
-struct option longopts[] = {{"help", no_argument, NULL, 'h'}, {"pool-size", required_argument, NULL, 'p'}, {NULL, 0, NULL, 0}};
-char *desc[][2]          = {{"print this message", ""}, {"choose the number of worker process (default is 10)", "nb-procs"}, {0, 0}};
-
-void usage(char *progname) {
-
-    size_t nb_flags = (sizeof(longopts) / sizeof(longopts[0]) - 1);
-
-    fprintf(stderr, "usage: %s ", progname);
-
-    size_t longest   = 0;
-    size_t curr_size = 0;
-    size_t arg_size  = 0;
-    for (size_t i = 0; i < nb_flags; i++) {
-        arg_size  = strlen(desc[i][1]);
-        curr_size = strlen(longopts[i].name);
-        fprintf(stderr, "[-%c%s%s%s] ", longopts[i].val, (arg_size > 0 ? " <" : ""), desc[i][1], (arg_size > 0 ? ">" : ""));
-        longest = MAX(longest, curr_size);
-    }
-    fprintf(stderr, "\n\n");
-
-    fprintf(stderr, "Flags :\n");
-    for (size_t i = 0; i < nb_flags; i++) {
-        fprintf(stderr, "-%c, --%s", longopts[i].val, longopts[i].name);
-        for (size_t j = 0; j < longest - strlen(longopts[i].name); j++) {
-            fprintf(stderr, " ");
-        }
-        fprintf(stderr, "   %s\n", desc[i][0]);
-    }
-}
-
-// ----------------------------------------------------- //
+bool is_master = false;
+bool is_slave  = false;
 
 int main(int argc, char **argv) {
     // int listenfd, connfd, port;
     int listenfd, connfd;
-    size_t NB_PROC = 5;
+    size_t NB_PROC = DEFAULT_NB_PROC;
+    char *master_hostname;
     socklen_t clientlen;
     struct sockaddr_in clientaddr;
     char client_ip_string[INET_ADDRSTRLEN];
@@ -59,16 +51,33 @@ int main(int argc, char **argv) {
     Signal(SIGINT, SIGINT_hdlr);
 
     int opt;
-    while ((opt = getopt_long(argc, argv, "hp:", longopts, NULL)) != -1) {
+    while ((opt = getopt_long(argc, argv, "hp:ms:", serv_longopts, NULL)) != -1) {
         switch (opt) {
             case 'h':
-                usage(argv[0]);
+                usage(argv[0], serv_nb_flags, serv_longopts, (char ***) serv_desc);
                 exit(0);
             case 'p':
                 NB_PROC = atoi(optarg);
                 break;
+            case 'm':
+                if (is_slave) {
+                    print_err("Server is already slave, it cannot be master\n");
+                    exit(1);
+                }
+                is_master = true;
+                break;
+            case 's':
+                if (is_master) {
+                    print_err("Server is already master, it cannot be slave\n");
+                    exit(1);
+                }
+                // TODO: avec ./server -s -m, -m passe pour l'argument de s, pas très bien
+                master_hostname = strdup(optarg);
+                (void)master_hostname;
+                is_slave = true;
+                break;
             default:
-                usage(argv[0]);
+                usage(argv[0], serv_nb_flags, serv_longopts, (char ***) serv_desc);
                 exit(1);
                 break;
         }
@@ -83,7 +92,10 @@ int main(int argc, char **argv) {
     for (size_t i = 0; i < NB_PROC; i++) {
         if (Fork() == 0) {
             while (1) {
-                connfd = Accept(listenfd, (SA *) &clientaddr, &clientlen);
+                connfd = accept(listenfd, (SA *) &clientaddr, &clientlen);
+                if (connfd == -1) {
+                  continue;
+                }
 
                 /* determine the name of the client */
                 Getnameinfo((SA *) &clientaddr, clientlen, client_hostname, MAX_NAME_LEN, 0, 0, 0);
