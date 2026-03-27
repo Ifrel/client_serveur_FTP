@@ -220,6 +220,8 @@ int treat_request(int fd, request_t *req) {
             break;
         case ADDUSER:
             break;
+        case SLAVE_REGISTER:
+            break;
     }
 
     // request_t req = reqfrombuf(buf);
