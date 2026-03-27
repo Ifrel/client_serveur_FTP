@@ -66,13 +66,14 @@ typedef struct {
  * @brief Codes de réponse du serveur.
  */
 typedef enum {
-    OK,          // Succès
-    NOT_FOUND,   // Fichier ou dossier non trouvé
-    AUTH_FAILED, // Échec d'authentification
-    AUTH_NEEDED, // Authentification necessaire
-    READY_PUT,   // Prêt à recevoir (pour PUT)
-    REDIRECTION, // Indique qu'il faut se déconnecter et se reconnecter à un slave
-    UNKNOWN_ERR  // Erreur générique
+    OK,                   // Succès
+    NOT_FOUND,            // Fichier ou dossier non trouvé
+    AUTH_FAILED,          // Échec d'authentification
+    AUTH_NEEDED,          // Authentification necessaire
+    READY_PUT,            // Prêt à recevoir (pour PUT)
+    REDIRECTION,          // Indique qu'il faut se déconnecter et se reconnecter à un slave
+    RESSOURCE_UNVAILABLE, // Ressource non disponible (tous les esclaves sont occupés)
+    UNKNOWN_ERR           // Erreur générique
 } typeresp_t;
 
 /**
@@ -131,6 +132,8 @@ static inline char *typerep_to_str(typeresp_t trp) {
             return "READY_PUT";
         case REDIRECTION:
             return "REDIRECTION";
+        case RESSOURCE_UNVAILABLE:
+            return "RESSOURCE_UNVAILABLE";
         case UNKNOWN_ERR:
             return "UNKNOWN_ERR";
     }
