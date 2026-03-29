@@ -107,11 +107,11 @@ static inline char *typereq_to_str(typereq_t trq) {
         case CD:
             return "CD";
         case MKDIR:
-            return "CD";
+            return "MKDIR";
         case ADDER:
-            return "CD";
+            return "ADDER";
         case ADDUSER:
-            return "CD";
+            return "ADDUSER";
         case SLAVE_REGISTER:
             return "SLAVE_REGISTER";
     }
@@ -227,9 +227,9 @@ static inline ssize_t deserialiser_response(const void *buffer, response_t *resp
     offset += sizeof(uint32_t);
     resp->code = (typeresp_t) ntohl(code_net);
 
-    size_t size_net;
-    memcpy(&size_net, buf + offset, sizeof(size_t));
-    offset += sizeof(size_t);
+    uint32_t size_net;
+    memcpy(&size_net, buf + offset, sizeof(uint32_t));
+    offset += sizeof(uint32_t);
     resp->filesize = ntohl(size_net);
 
     memcpy(resp->message, buf + offset, MAX_MSG);
