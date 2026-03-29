@@ -89,11 +89,18 @@ int parser_commande(char *line, request_t *req) {
     } else if (strcasecmp(cmd, "put") == 0) {
         if (n < 2)
             return -1;
-        req->type   = PUT;
-        req->taille = obtenir_taille_fichier(arg1);
+        req->type = PUT;
+        char local_path[MAX_PATH_LEN];
+        snprintf(local_path, sizeof(local_path), "%s%s", CLIENT_STORAGE_DIR, arg1);
+
+        req->taille = obtenir_taille_fichier(local_path);
+        if (req->taille == 0) {
+            req->taille = obtenir_taille_fichier(arg1);
+        }
+
         strncpy(req->fichier, arg1, MAX_FILENAME - 1);
         if (req->taille == 0) {
-            LOG_ERROR("Fichier local introuvable ou vide: %s\n", arg1);
+            LOG_ERROR("Fichier local introuvable ou vide dans %s ou le répertoire courant: %s\n", CLIENT_STORAGE_DIR, arg1);
             return -1;
         }
     } else if (strcasecmp(cmd, "ls") == 0) {
@@ -180,7 +187,7 @@ void traiter_reponse(client_context_t *context, const response_t *resp, const re
     }
 
     if (resp->code != OK && resp->code != READY_PUT) {
-        LOG_ERROR("Serveur: %s\n", resp->message);
+        LOG_ERROR("Serveur: %s %s\n", typerep_to_str(resp->code), resp->message );
         return;
     }
 
