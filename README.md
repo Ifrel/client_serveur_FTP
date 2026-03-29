@@ -37,7 +37,7 @@ make client_test
 ./server
 
 # Lancement avec un pool de 10 processus
-./server -p 10
+./server -n 10
 ```
 
 ### Lancer le Client

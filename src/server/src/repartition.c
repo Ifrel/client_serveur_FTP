@@ -24,7 +24,7 @@ static inline int inc(void) {
     return ((current_slave++) % nb_slaves);
 }
 
-static void print_slave_table(void) {
+static __unused void print_slave_table(void) {
     for (size_t i = 0; i < NB_SLAVES; i++) {
         if (strcmp(slave_table[i].addr, "") == 0) {
             continue;
