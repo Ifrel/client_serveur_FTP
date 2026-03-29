@@ -1,6 +1,7 @@
 #include "client_core.h"
 
 #include "comm.h"
+#include "gestion_pane.h"
 #include "log.h"
 
 #include <stdio.h>
@@ -100,6 +101,12 @@ int client_initialiser(client_context_t *context, int argc, char **argv) {
     if (stat(CLIENT_STORAGE_DIR, &st) == -1)
         mkdir(CLIENT_STORAGE_DIR, 0700);
 
+    // Charger le tableau de suivi des téléchargements échoués
+    if (charger_tableau_telechargement() < 0) {
+        LOG_ERROR("Erreur lors du chargement du tableau de téléchargement\n");
+        return -1;
+    }
+
     return 0;
 }
 
@@ -151,9 +158,9 @@ void client_boucle_principale(client_context_t *context) {
         }
         if (parser_commande(buf, &req) < 0)
             continue;
-        if (envoyer_requete(context->clientfd, &req) < 0)
-            break;
         if (req.type == BYE)
+            break;
+        if (envoyer_requete(context->clientfd, &req) < 0)
             break;
 
         if (req.type == PUT) {
@@ -170,6 +177,10 @@ void client_boucle_principale(client_context_t *context) {
 }
 
 void client_terminer(client_context_t *context) {
+    // Mettre à jour le fichier des téléchargements échoués
+    if (miseAjour_fichier_echec_telechargement() < 0) {
+        LOG_ERROR("Erreur lors de la mise à jour du fichier des téléchargements échoués\n");
+    }
     if (context->clientfd >= 0)
         Close(context->clientfd);
     log_close();
