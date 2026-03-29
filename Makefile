@@ -14,6 +14,7 @@ OBJ_DIR  := obj
 SRC_LIB  := $(wildcard $(LIB_DIR)/*.c)
 SRC_CLT  := $(wildcard $(CLT_DIR)/*.c)
 SRC_SRV  := $(wildcard $(SRV_DIR)/*.c)
+SRC_TST  := src/client/test/test_client.c
 # SRC_REQ  := $(CLT_DIR)/requete.c
 
 # Transformation des chemins source en chemins objets
@@ -25,6 +26,7 @@ OBJ_SRV  := $(SRC_SRV:$(SRV_DIR)/%.c=$(OBJ_DIR)/server/%.o)
 # --- Exécutables ---
 CLIENT   := client
 SERVEUR  := server
+TEST_CLT := test_client
 PROGS    := $(CLIENT) $(SERVEUR)
 
 # --- Couleurs pour les messages ---
@@ -36,7 +38,7 @@ BLUE    := \033[34m
 CYAN    := \033[36m
 
 # --- Règles Principales ---
-.PHONY: all clean disclean format debug asan setup help doc
+.PHONY: all clean disclean format debug asan setup help doc client_test
 
 all: setup $(PROGS)
 
@@ -54,6 +56,13 @@ $(SERVEUR): $(OBJ_SRV) $(OBJ_LIB) #$(OBJ_REQ)
 	@printf "$(BLUE)[LINK]$(RESET) Création de l'exécutable serveur...\n"
 	@$(CC) $(CFLAGS) $^ -o $@ $(LDFLAGS)
 	@printf "$(GREEN)[OK]$(RESET) Serveur prêt.\n"
+
+client_test: setup $(OBJ_LIB) $(OBJ_DIR)/client/requete.o $(OBJ_DIR)/client/gestion_pane.o
+	@printf "$(BLUE)[TEST]$(RESET) Compilation des tests client...\n"
+	@$(CC) $(CFLAGS) $(SRC_TST) $(OBJ_LIB) $(OBJ_DIR)/client/requete.o $(OBJ_DIR)/client/gestion_pane.o -o $(TEST_CLT) $(LDFLAGS)
+	@printf "$(GREEN)[RUN]$(RESET) Exécution des tests...\n"
+	@./$(TEST_CLT)
+	@rm -f $(TEST_CLT)
 
 # Compilation des objets lib
 $(OBJ_DIR)/lib/%.o: $(LIB_DIR)/%.c
