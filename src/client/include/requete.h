@@ -11,6 +11,10 @@
  * à l'envoi et au traitement des requêtes et réponses entre le client et le serveur.
  */
 
+// Déclaration anticipée pour éviter les inclusions circulaires
+struct client_context_s;
+typedef struct client_context_s client_context_t;
+
 /** @brief Dossier local de stockage des fichiers téléchargés */
 #define CLIENT_STORAGE_DIR "client_storage/"
 
@@ -48,10 +52,10 @@ int recevoir_reponse(int fd, response_t *resp);
 
 /**
  * @brief Traite la réponse reçue et effectue les actions nécessaires (ex: lecture de fichier).
- * @param fd Descripteur du socket.
+ * @param context Le contexte du client, utilisé pour les opérations de lecture/écriture et de reconnexion.
  * @param resp La réponse reçue du serveur.
  * @param req La requête originale qui a généré cette réponse.
  */
-void traiter_reponse(int fd, const response_t *resp, const request_t *req);
+void traiter_reponse(client_context_t *context, const response_t *resp, const request_t *req);
 
 #endif // REQUETE_H

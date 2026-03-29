@@ -72,8 +72,37 @@ static int gerer_televersement(client_context_t *context, request_t *req) {
             rio_writen(context->clientfd, f_buf, (size_t) n_read);
         close(fd);
         if (recevoir_reponse(context->clientfd, &resp) == 0)
-            traiter_reponse(context->clientfd, &resp, req);
+            traiter_reponse(context, &resp, req);
     }
+    return 0;
+}
+
+int reconnection(client_context_t *context, const response_t *resp) {
+    char *info = (char *) resp->message;
+    char host[256];
+    int port;
+    if (sscanf(info, "%s:%d", host, &port) != 2) {
+        LOG_ERROR("Format de redirection invalide: %s\n", info);
+        return -1;
+    }
+    LOG_INFO("Redirection vers le serveur esclave %s:%d...\n", host, port);
+    // Fermer l'ancienne connexion et mettre à jour le descripteur
+    if (context->clientfd >= 0)
+        Close(context->clientfd);
+
+    context->clientfd = open_clientfd(host, port);
+    if (context->clientfd < 0) {
+        LOG_ERROR("Échec de la connexion au serveur esclave %s:%d\n", host, port);
+        return -1;
+    }
+    LOG_INFO("Connexion réussie au serveur esclave %s:%d\n", host, port);
+
+    // Après reconnexion, le client doit se ré-authentifier
+    if (client_authentifier(context) < 0) {
+        LOG_ERROR("Échec de l'authentification après reconnexion\n");
+        return -1;
+    }
+
     return 0;
 }
 
@@ -171,7 +200,7 @@ void client_boucle_principale(client_context_t *context) {
             if ((req.type == CD || req.type == PWD) && resp.code == OK)
                 strncpy(context->path, resp.message, MAX_NAME_LEN - 1);
             else
-                traiter_reponse(context->clientfd, &resp, &req);
+                traiter_reponse(context, &resp, &req);
         }
     }
 }

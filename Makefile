@@ -57,9 +57,9 @@ $(SERVEUR): $(OBJ_SRV) $(OBJ_LIB) #$(OBJ_REQ)
 	@$(CC) $(CFLAGS) $^ -o $@ $(LDFLAGS)
 	@printf "$(GREEN)[OK]$(RESET) Serveur prêt.\n"
 
-client_test: setup $(OBJ_LIB) $(OBJ_DIR)/client/requete.o $(OBJ_DIR)/client/gestion_pane.o
+client_test: setup $(OBJ_LIB) $(OBJ_DIR)/client/requete.o $(OBJ_DIR)/client/gestion_pane.o $(OBJ_DIR)/client/client_core.o
 	@printf "$(BLUE)[TEST]$(RESET) Compilation des tests client...\n"
-	@$(CC) $(CFLAGS) $(SRC_TST) $(OBJ_LIB) $(OBJ_DIR)/client/requete.o $(OBJ_DIR)/client/gestion_pane.o -o $(TEST_CLT) $(LDFLAGS)
+	@$(CC) $(CFLAGS) $(SRC_TST) $(OBJ_LIB) $(OBJ_DIR)/client/requete.o $(OBJ_DIR)/client/gestion_pane.o $(OBJ_DIR)/client/client_core.o -o $(TEST_CLT) $(LDFLAGS)
 	@printf "$(GREEN)[RUN]$(RESET) Exécution des tests...\n"
 	@./$(TEST_CLT)
 	@rm -f $(TEST_CLT)

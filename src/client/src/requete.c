@@ -1,5 +1,6 @@
 #include "requete.h"
 
+#include "client_core.h"
 #include "comm.h"
 #include "csapp.h"
 #include "global.h"
@@ -129,16 +130,7 @@ int parser_commande(char *line, request_t *req) {
         char *sep = strchr(arg1, '?');
         if (!sep)
             return -1;
-        // sep++; // Avancer après le '?'
-        // char *end;
-        // char *token = strtok_r(sep, "&", &end);
-        // int total = 0;
-        // while (token) {
-        //     total ++;
-        //     token = strtok_r(NULL, "&", &end);
-        // }
-        // if (total != 2)
-        //     return -1;
+
         // On vérifie juste le format basique ici
         strncpy(req->fichier, arg1, MAX_FILENAME - 1);
     } else if (strcasecmp(cmd, "adduser") == 0) {
@@ -177,7 +169,15 @@ int recevoir_reponse(int fd, response_t *resp) {
     return 0;
 }
 
-void traiter_reponse(int fd, const response_t *resp, const request_t *req) {
+void traiter_reponse(client_context_t *context, const response_t *resp, const request_t *req) {
+    // Verification si demande de redrection vers un autre serveur esclave
+    if (resp->code == REDIRECTION) {
+        if (reconnection(context, resp) == -1) {
+            LOG_ERROR("Échec de la reconnexion au serveur esclave\n");
+        }
+        return;
+    }
+
     if (resp->code != OK && resp->code != READY_PUT) {
         LOG_ERROR("Serveur: %s\n", resp->message);
         return;
@@ -214,7 +214,7 @@ void traiter_reponse(int fd, const response_t *resp, const request_t *req) {
 
         while (total < bytes_to_read) {
             size_t a_lire = (bytes_to_read - total < FILE_CHUNK_SIZE) ? (bytes_to_read - total) : FILE_CHUNK_SIZE;
-            n             = rio_readn(fd, buffer, a_lire);
+            n             = rio_readn(context->clientfd, buffer, a_lire);
             if (n <= 0) {
                 LOG_ERROR("Connexion interrompue pendant le téléchargement de %s\n", req->fichier);
                 enregistrer_echec_telechargement(req->fichier, total + req->offset, resp->filesize);
@@ -237,7 +237,7 @@ void traiter_reponse(int fd, const response_t *resp, const request_t *req) {
         printf("%sVos fichiers distants:%s\n\n", YELLOW, RESET);
         while (total < resp->filesize) {
             size_t a_lire = (resp->filesize - total < MAXBUF) ? (resp->filesize - total) : MAXBUF;
-            n             = rio_readn(fd, buffer, a_lire);
+            n             = rio_readn(context->clientfd, buffer, a_lire);
             if (n <= 0)
                 break;
             Rio_writen(STDOUT_FILENO, buffer, (size_t) n);

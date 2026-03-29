@@ -1,3 +1,4 @@
+#include "client_core.h"
 #include "colors.h"
 #include "comm.h"
 #include "gestion_pane.h"
@@ -12,14 +13,14 @@
 #include <unistd.h>
 
 // --- Macros pour l'affichage des tests ---
-#define TEST_START(name) printf("%s%s[TEST] %s...%s ", BOLD, CYAN, name, RESET)
-#define TEST_PASS() printf("%s%s  [OK] Passé%s\n", BOLD, GREEN, RESET)
+#define TEST_START(name) printf("%s[TEST] %s...%s ", CYAN, name, RESET)
+#define TEST_PASS() printf("%s  [OK] Passé%s\n", GREEN, RESET)
 #define TEST_FAIL(msg)                                                                                                                               \
     do {                                                                                                                                             \
-        printf("%s%s  [ERREUR] %s%s\n", BOLD, RED, msg, RESET);                                                                                      \
+        printf("%s  [ERREUR] %s%s\n", RED, msg, RESET);                                                                                              \
         exit(1);                                                                                                                                     \
     } while (0)
-#define SECTION(name) printf("\n%s%s=== %s ===%s\n", BOLD, MAGENTA, name, RESET)
+#define SECTION(name) printf("\n%s=== %s ===%s\n", MAGENTA, name, RESET)
 
 /**
  * @brief Test du parseur de commandes (requete.c)
@@ -187,22 +188,65 @@ void test_gestion_pane() {
     unlink(failed_file);
 }
 
+/**
+ * @brief Test du mécanisme de redirection (client_core.c)
+ */
+void test_redirection() {
+    SECTION("TEST DU MÉCANISME DE REDIRECTION");
+
+    client_context_t context;
+    context.clientfd = -1;
+    response_t resp;
+    request_t req;
+    init_requete(&req);
+
+    TEST_START("Redirection malformée (sans port)");
+    resp.code = REDIRECTION;
+    strcpy(resp.message, "127.0.0.1"); // Format invalide
+    if (reconnection(&context, &resp) != -1)
+        TEST_FAIL("Une redirection sans port a été acceptée (cela aurait dû échouer)");
+    TEST_PASS();
+
+    TEST_START("Redirection avec hôte invalide");
+    resp.code = REDIRECTION;
+    strcpy(resp.message, "serveur-imaginaire-qui-n-existe-pas:2121");
+    // Doit échouer car l'hôte est inconnu, mais doit être parsé correctement
+    if (reconnection(&context, &resp) != -1)
+        TEST_FAIL("La reconnexion a réussi sur un hôte inexistant ?!");
+    TEST_PASS();
+
+    TEST_START("Déclenchement via traiter_reponse");
+    resp.code = REDIRECTION;
+    strcpy(resp.message, "localhost:9999");
+    // On vérifie juste que le flux ne crash pas (reconnection sera appelé)
+    traiter_reponse(&context, &resp, &req);
+    TEST_PASS();
+
+    TEST_START("Reconnection au serveur FTP (localhost:2121)");
+    resp.code = REDIRECTION;
+    strcpy(resp.message, "localhost:2121");
+    // On vérifie juste que le flux ne crash pas (reconnection sera appelé)
+    traiter_reponse(&context, &resp, &req);
+    TEST_PASS();
+}
+
 int main() {
-    printf("\n%s%s******************************************%s\n", BOLD, YELLOW, RESET);
-    printf("%s%s*       SUITE DE TESTS CLIENT FTP        *%s\n", BOLD, YELLOW, RESET);
-    printf("%s%s******************************************%s\n", BOLD, YELLOW, RESET);
+    printf("\n%s******************************************%s\n", YELLOW, RESET);
+    printf("%s*       SUITE DE TESTS CLIENT FTP        *%s\n", YELLOW, RESET);
+    printf("%s******************************************%s\n", YELLOW, RESET);
 
     log_init("test_detail.log");
 
     test_parser_exhaustif();
     test_serialization();
     test_gestion_pane();
+    test_redirection();
 
     log_close();
 
-    printf("\n%s%s******************************************%s\n", BOLD, GREEN, RESET);
-    printf("%s%s*   TOUS LES TESTS ONT RÉUSSI ! (^_^)    *%s\n", BOLD, GREEN, RESET);
-    printf("%s%s******************************************%s\n\n", BOLD, GREEN, RESET);
+    printf("\n%s******************************************%s\n", GREEN, RESET);
+    printf("%s*   TOUS LES TESTS ONT RÉUSSI ! (^_^)    *%s\n", GREEN, RESET);
+    printf("%s******************************************%s\n\n", GREEN, RESET);
 
     return 0;
 }

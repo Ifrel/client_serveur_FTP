@@ -3,11 +3,19 @@
 
 #include "requete.h"
 
-typedef struct {
+typedef struct client_context_s {
     int clientfd;
     char user[MAX_USER];
     char path[MAX_NAME_LEN];
 } client_context_t;
+
+/**
+ * @brief Tente de se reconnecter à un serveur esclave suite à une redirection
+ * @param context Le contexte du client
+ * @param resp La réponse du serveur maître contenant les informations de redirection
+ * @return 0 si la reconnexion est réussie, -1 sinon
+ */
+int reconnection(client_context_t *context, const response_t *resp);
 
 /**
  * @brief Initialise la connexion et le stockage local.
