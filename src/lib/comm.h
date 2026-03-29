@@ -49,7 +49,6 @@ typedef enum {
     MKDIR,         // Créer un répertoire distant
     ADDER,         // Addition de nombres (ex: adder ?3&5&2)
     ADDUSER,       // Ajouter un utilisateur (admin only)
-    SLAVE_REGISTER // Un slave s'enregistre
 } typereq_t;
 
 /**
@@ -116,8 +115,6 @@ static inline char *typereq_to_str(typereq_t trq) {
             return "ADDER";
         case ADDUSER:
             return "ADDUSER";
-        case SLAVE_REGISTER:
-            return "SLAVE_REGISTER";
     }
     return "";
 }

@@ -151,7 +151,9 @@ slave_t *get_next_slave(void) {
     if (current_slave == -1) {
         return NULL;
     }
-    return &(slave_table[inc()]);
+    inc();  // Increment current_slave
+    dump_slave_table(true);  // Save updated current_slave to file
+    return &(slave_table[current_slave % nb_slaves]);
 }
 
 void add_slave(int i, char *hostname, int port) {

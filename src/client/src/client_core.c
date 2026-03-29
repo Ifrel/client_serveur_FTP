@@ -21,9 +21,9 @@ static void afficher_aide() {
     printf("  %spwd%s                           : %sVoir le dossier courant sur le serveur%s\n", GREEN, RESET, YELLOW, RESET);
     printf("  %sbye / quit%s                    : %sSe déconnecter et quitter%s\n", GREEN, RESET, YELLOW, RESET);
     printf("  %shelp / h%s                      : %sAfficher ce message%s\n", GREEN, RESET, YELLOW, RESET);
-    printf("  %smkdir <dossier>%s               : %sCréer un dossier sur le serveur%s\n", GREEN, RESET, YELLOW, RESET);
-    printf("  %sadder <?param1&param2...>%s     : %sfaire une addition de nombres (ex: adder ?3&5&2)%s\n", GREEN, RESET, YELLOW, RESET);
-    printf("  %sadduser <username>&<password>%s : %sAjouter un utilisateur (admin only)%s\n", GREEN, RESET, YELLOW, RESET);
+    // printf("  %smkdir <dossier>%s               : %sCréer un dossier sur le serveur%s\n", GREEN, RESET, YELLOW, RESET);
+    // printf("  %sadder <?param1&param2...>%s     : %sfaire une addition de nombres (ex: adder ?3&5&2)%s\n", GREEN, RESET, YELLOW, RESET);
+    // printf("  %sadduser <username>&<password>%s : %sAjouter un utilisateur (admin only)%s\n", GREEN, RESET, YELLOW, RESET);
 
     printf("%s------------------------------%s\n\n", CYAN, RESET);
 }
@@ -64,7 +64,7 @@ static int gerer_televersement(client_context_t *context, request_t *req) {
     fd_set readfds;
 
     LOG_INFO("Attente de confirmation du serveur pour %s...\n", req->fichier);
-    
+
     FD_ZERO(&readfds);
     FD_SET(context->clientfd, &readfds);
 
@@ -228,10 +228,27 @@ void client_boucle_principale(client_context_t *context) {
     afficher_aide();
 
     while (1) {
+
+        // horrible hack pas très joli :(
+        if (resp.code == REDIRECTION) {
+            if (envoyer_requete(context->clientfd, &req) < 0)
+                break;
+            if (req.type == PUT) {
+                gerer_televersement(context, &req);
+            } else {
+                if (recevoir_reponse(context->clientfd, &resp) < 0)
+                    break;
+                if ((req.type == CD || req.type == PWD) && resp.code == OK)
+                    strncpy(context->path, resp.message, MAX_NAME_LEN - 1);
+                else
+                    traiter_reponse(context, &resp, &req);
+            }
+        }
+
         char prompt[MAXLINE];
         // Afficher l'invite de commande avec le nom d'utilisateur et le chemin actuel en couleur
         snprintf(prompt, MAXLINE, "\033[36mFTP %s@%s> \033[0m", context->user, context->path);
-        
+
         if (history_readline(&hist, prompt, buf, MAXLINE) < 0)
             break;
 
