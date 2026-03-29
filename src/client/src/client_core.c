@@ -131,7 +131,8 @@ int reconnection(client_context_t *context, const response_t *resp) {
     char *info = (char *) resp->message;
     char host[256];
     int port;
-    if (sscanf(info, "%s:%d", host, &port) != 2) {
+    // pour éviter que le '%s' récupère toute la chaîne (et donc le port), on dit à sscanf de lire jusqu'à un ':'
+    if (sscanf(info, "%[^:]:%d", host, &port) != 2) {
         LOG_ERROR("Format de redirection invalide: %s\n", info);
         return -1;
     }

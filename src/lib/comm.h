@@ -3,8 +3,10 @@
 
 #include "colors.h"
 #include "csapp.h"
+#include "debug.h"
 
 #include <stddef.h>
+#include <stdint.h>
 #include <stdio.h>
 
 /**
@@ -25,9 +27,11 @@
 #define MAX_USER 64
 #define MAX_PASS 64
 #define FILE_CHUNK_SIZE 2048
+#define ADDR_LEN 22
 
 /// @brief Port d'écoute par défaut du serveur FTP
 #define PORT_ECOUTE_SERVEUR 2121
+#define PORT_ECOUTE_SLAVES 2026
 
 /**
  * @enum typereq_t
@@ -55,7 +59,7 @@ typedef enum {
 typedef struct {
     typereq_t type;              // Type de la requête
     char fichier[MAX_FILENAME];  // Nom du fichier concerné
-    size_t taille;               // Taille du fichier (pour PUT)
+    uint32_t taille;               // Taille du fichier (pour PUT)
     char utilisateur[MAX_USER];  // Nom d'utilisateur (pour LOGIN)
     char mot_de_passe[MAX_PASS]; // Mot de passe (pour LOGIN)
     uint32_t offset;             // Offset pour reprise de transfert
@@ -82,7 +86,7 @@ typedef enum {
  */
 typedef struct {
     typeresp_t code; // Code de retour
-    size_t filesize; // Taille des données associées
+    uint32_t filesize; // Taille des données associées
     char message[MAX_MSG];
 } response_t;
 
@@ -144,7 +148,7 @@ static inline void print_request(request_t *req) {
     fprintf(stderr, "req[%p]={\n", (void *) req);
     fprintf(stderr, "  type='%s'\n", typereq_to_str(req->type));
     fprintf(stderr, "  fichier='%s'\n", req->fichier);
-    fprintf(stderr, "  taille='%ld'\n", req->taille);
+    fprintf(stderr, "  taille='%u'\n", req->taille);
     fprintf(stderr, "  utilisateur='%s'\n", req->utilisateur);
     fprintf(stderr, "  mot_de_passe='%s'\n", req->mot_de_passe);
     fprintf(stderr, "  offset='%u'\n", req->offset);
@@ -154,7 +158,7 @@ static inline void print_request(request_t *req) {
 static inline void print_response(response_t *rep) {
     fprintf(stderr, "rep[%p]={\n", (void *) rep);
     fprintf(stderr, "  code='%s'\n", typerep_to_str(rep->code));
-    fprintf(stderr, "  filesize='%ld'\n", rep->filesize);
+    fprintf(stderr, "  filesize='%u'\n", rep->filesize);
     fprintf(stderr, "  message='%s'\n", rep->message);
     fprintf(stderr, "}\n");
 }

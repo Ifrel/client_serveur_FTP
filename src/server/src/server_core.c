@@ -3,6 +3,7 @@
 #include "comm.h"
 #include "csapp.h"
 #include "global.h"
+#include "repartition.h"
 #include "requete.h"
 
 #include <errno.h>
@@ -29,25 +30,28 @@ static inline uint32_t get_size_server_path(char *filename) {
 static char *current_path = SERVER_STORAGE_DIR;
 
 ssize_t serialiser_reponse(const response_t *rep, void *buffer) {
-    const uint8_t *buf  = (const uint8_t *) buffer;
+    uint8_t *buf  = (uint8_t *) buffer;
     size_t offset       = 0;
     typeresp_t code_net = htonl(rep->code);
 
-    memcpy((uint8_t *) buf + offset, &code_net, sizeof(rep->code));
-    offset += sizeof(rep->code);
+    memcpy(buf + offset, &code_net, sizeof(uint32_t));
+    offset += sizeof(uint32_t);
 
     size_t size_net = htonl(rep->filesize);
-    memcpy((uint8_t *) buf + offset, &size_net, sizeof(rep->filesize));
-    offset += sizeof(rep->filesize);
+    memcpy(buf + offset, &size_net, sizeof(uint32_t));
+    offset += sizeof(uint32_t);
 
-    memcpy((uint8_t *) buf + offset, rep->message, sizeof(rep->message));
-    offset += sizeof(char) * MAX_MSG;
+    memcpy(buf + offset, rep->message, MAX_MSG);
+    offset += MAX_MSG;
 
     return (ssize_t) offset;
 }
 
 // envoi d'un "header" de réponse
 size_t send_resp_hdr(int fd, response_t *rep) {
+
+    debug("Envoi réponse\n");
+    do_debug(print_response(rep));
 
     uint8_t buf[MAXBUF] = {0};
 
@@ -138,6 +142,25 @@ int ls(int fd) {
     pclose(f_ls);
     return total;
 }
+
+int login(int fd, request_t *req) {
+    (void) req;
+    response_t rep = {0};
+    rep.code       = OK;
+    send_resp_hdr(fd, &rep);
+    return 0;
+}
+
+// int slave_register(request_t *req) {
+//     char hostname[1024];
+//     int port;
+//     // TODO: modfier le champ "fichier" dans "request_t" ??
+//     sscanf(req->fichier, "%s:%d", hostname, &port);
+//     add_slave(hostname, port);
+//
+//     return 0; // TODO: modifier
+// }
+
 //
 // int rm(char *filename) {
 //   return 0;
@@ -150,7 +173,10 @@ size_t read_request(int fd, request_t *req) {
     ssize_t n           = 0;
     uint8_t buf[MAXBUF] = {0};
 
-    rio_readn(fd, buf, 396);
+    ssize_t bytes_read = rio_readn(fd, buf, 396);
+    if (bytes_read <= 0) {
+        return 0;  // Client disconnected or error reading
+    }
 
     n = deserialiser_requete(buf, req);
 
@@ -167,10 +193,28 @@ size_t read_request(int fd, request_t *req) {
 
 // ----------------------------------------------------- //
 
-int treat_request(int fd, request_t *req) {
+int treat_request(int fd, request_t *req, bool is_master) {
 
-    response_t rep          = {0};
-    char path[MAX_FILENAME] = {0};
+    response_t rep           = {0};
+    char path[MAX_FILENAME]  = {0};
+    slave_t *slave           = NULL;
+
+    if (req->type == LOGIN) {
+      return login(fd, req);
+    }
+    if (is_master) {
+        slave = get_next_slave();
+        if (slave == NULL) {
+          printf("null slave\n");
+            rep.code = RESSOURCE_UNVAILABLE;
+        } else {
+
+            rep.code = REDIRECTION;
+            strncpy(rep.message, slave->addr, strlen(slave->addr));
+        }
+        send_resp_hdr(fd, &rep);
+        return 0;
+    }
 
     // renvoyer l'erreur directement
     switch (req->type) {
@@ -207,6 +251,7 @@ int treat_request(int fd, request_t *req) {
             break;
         case LOGIN:
             send_resp_hdr(fd, &rep);
+            login(fd, req);
             break;
         case PWD:
             break;

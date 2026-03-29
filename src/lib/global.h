@@ -2,14 +2,18 @@
 #define GLOBAL_H
 #include "colors.h"
 #include "csapp.h"
+#include "debug.h"
 
 #include <getopt.h>
 #include <netdb.h>
 #include <netinet/in.h>
 #include <stdarg.h>
+#include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
+// #define _GNU_SOURCE 1
+#include <sys/socket.h>
 #include <sys/stat.h>
 
 // https://gcc.gnu.org/onlinedocs/gcc-3.4.3/cpp/Stringification.html
@@ -25,6 +29,7 @@
 
 // Port d'écoute par défaut du serveur
 #define PORT_ECOUTE_SERVEUR 2121
+#define PORT_ESCLAVE 2026
 
 static inline int exists(char *filename) {
     struct stat st;
