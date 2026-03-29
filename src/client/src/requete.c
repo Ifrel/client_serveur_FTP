@@ -9,6 +9,7 @@
 #include <arpa/inet.h>
 #include <gestion_pane.h>
 #include <sys/stat.h>
+#include <sys/time.h>
 
 /**
  * @brief Obtient la taille d'un fichier local.
@@ -206,6 +207,9 @@ void traiter_reponse(client_context_t *context, const response_t *resp, const re
             }
         }
 
+        struct timeval start, end;
+        gettimeofday(&start, NULL);
+
         LOG_INFO("Téléchargement de %s (%u octets à partir de l'offset %u)...\n", req->fichier, resp->filesize, req->offset);
         char buffer[FILE_CHUNK_SIZE];
         uint32_t bytes_to_read = resp->filesize - req->offset;
@@ -223,9 +227,14 @@ void traiter_reponse(client_context_t *context, const response_t *resp, const re
             Rio_writen(file_fd, buffer, (size_t) n);
             total += (uint32_t) n;
         }
+        gettimeofday(&end, NULL);
         close(file_fd);
+
         if (total == bytes_to_read) {
-            LOG_INFO("Téléchargement terminé (%u octets).\n", total);
+            double duration = (end.tv_sec - start.tv_sec) + (end.tv_usec - start.tv_usec) / 1000000.0;
+            double speed    = (duration > 0) ? (total / 1024.0 / duration) : 0;
+            printf("\n%sTransfer successfully complete.%s\n", GREEN, RESET);
+            printf("%u bytes received in %.2f seconds (%.2f Kbytes/s).\n", total, duration, speed);
         } else {
             LOG_INFO("Téléchargement interrompu à %u/%u octets.\n", total + req->offset, resp->filesize);
         }

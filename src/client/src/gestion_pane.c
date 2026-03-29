@@ -55,7 +55,7 @@ int charger_tableau_telechargement() {
 
 int enregistrer_echec_telechargement(const char *filename, uint32_t offset, size_t filesize) {
     file_download_t fichier;
-    strcpy(fichier.filename, filename);
+    strncpy(fichier.filename, filename, MAX_FILENAME - 1);
     fichier.offset   = offset;
     fichier.filesize = filesize;
 
@@ -65,6 +65,9 @@ int enregistrer_echec_telechargement(const char *filename, uint32_t offset, size
         return -1;
     }
     Tableau_telechargement[nb_telechargements++] = fichier;
+
+    // Sauvegarde immédiate sur disque pour la résilience
+    miseAjour_fichier_echec_telechargement();
 
     return 0;
 }

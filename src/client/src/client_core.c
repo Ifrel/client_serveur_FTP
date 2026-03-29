@@ -6,6 +6,7 @@
 
 #include <stdio.h>
 #include <sys/stat.h>
+#include <sys/time.h>
 
 ///@brief Affiche les commandes disponibles
 static void afficher_aide() {
@@ -65,14 +66,27 @@ static int gerer_televersement(client_context_t *context, request_t *req) {
         if (fd < 0)
             return -1;
 
+        struct timeval start, end;
+        gettimeofday(&start, NULL);
+
         // Envoyer le fichier en morceaux de MAXBUF octets
         char f_buf[MAXBUF];
         ssize_t n_read;
-        while ((n_read = rio_readn(fd, f_buf, MAXBUF)) > 0)
+        size_t total_sent = 0;
+        while ((n_read = rio_readn(fd, f_buf, MAXBUF)) > 0) {
             rio_writen(context->clientfd, f_buf, (size_t) n_read);
+            total_sent += n_read;
+        }
+        gettimeofday(&end, NULL);
         close(fd);
-        if (recevoir_reponse(context->clientfd, &resp) == 0)
+
+        if (recevoir_reponse(context->clientfd, &resp) == 0) {
+            double duration = (end.tv_sec - start.tv_sec) + (end.tv_usec - start.tv_usec) / 1000000.0;
+            double speed    = (duration > 0) ? (total_sent / 1024.0 / duration) : 0;
+            printf("\n%sTransfer successfully complete.%s\n", GREEN, RESET);
+            printf("%zu bytes sent in %.2f seconds (%.2f Kbytes/s).\n", total_sent, duration, speed);
             traiter_reponse(context, &resp, req);
+        }
     }
     return 0;
 }
