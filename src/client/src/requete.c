@@ -6,6 +6,7 @@
 #include "log.h"
 
 #include <arpa/inet.h>
+#include <gestion_pane.h>
 #include <sys/stat.h>
 
 /**
@@ -72,6 +73,17 @@ int parser_commande(char *line, request_t *req) {
             return -1;
         req->type = GET;
         strncpy(req->fichier, arg1, MAX_FILENAME - 1);
+        // Verifier si le fichier existe dans la mémoire des échecs de téléchargement pour reprendre le téléversement
+        file_download_t *f_info = obtenir_infos_fichier(req->fichier);
+        if (f_info) {
+            LOG_INFO("Reprise du téléversement de %s à partir de l'offset %u...\n", req->fichier, (uint32_t) f_info->offset);
+            req->offset = f_info->offset;
+            req->taille = f_info->filesize;
+        } else {
+            req->offset = 0;
+            req->taille = 0; // Le client ne connait pas encore la taille du fichier distant, le serveur la renseignera dans la réponse
+        }
+
     } else if (strcasecmp(cmd, "put") == 0) {
         if (n < 2)
             return -1;
@@ -115,31 +127,32 @@ int parser_commande(char *line, request_t *req) {
         req->type = ADDER;
         // Taitement de l'argument pour extraire les nombres à additionner (ex: adder ?3&5&2)
         char *sep = strchr(arg1, '?');
-        if (!sep)            return -1;
-        sep++; // Avancer après le '?' 
-        char *end;
-        char *token = strtok_r(sep, "&", &end);
-        int total = 0;
-        while (token) {
-            total ++;
-            token = strtok_r(NULL, "&", &end);
-        }
-        if (total != 2)
+        if (!sep)
             return -1;
-            
-        strncpy(req->fichier, arg1, MAX_FILENAME - 1); 
+        // sep++; // Avancer après le '?'
+        // char *end;
+        // char *token = strtok_r(sep, "&", &end);
+        // int total = 0;
+        // while (token) {
+        //     total ++;
+        //     token = strtok_r(NULL, "&", &end);
+        // }
+        // if (total != 2)
+        //     return -1;
+        // On vérifie juste le format basique ici
+        strncpy(req->fichier, arg1, MAX_FILENAME - 1);
     } else if (strcasecmp(cmd, "adduser") == 0) {
         if (n < 2)
             return -1;
         char *sep = strchr(arg1, '&');
         if (!sep)
             return -1;
-        *sep = '\0';
+        *sep      = '\0';
         req->type = ADDUSER;
         strncpy(req->utilisateur, arg1, MAX_USER - 1);
         strncpy(req->mot_de_passe, sep + 1, MAX_PASS - 1);
     }
-    
+
     else {
         LOG_ERROR("Commande inconnue: %s\n", cmd);
         return -1;
@@ -174,26 +187,49 @@ void traiter_reponse(int fd, const response_t *resp, const request_t *req) {
         char path[MAX_FILENAME + 64];
         snprintf(path, sizeof(path), "%s%s", CLIENT_STORAGE_DIR, req->fichier);
 
-        int file_fd = open(path, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+        int flags = O_WRONLY | O_CREAT;
+        if (req->offset == 0) {
+            flags |= O_TRUNC;
+        }
+
+        int file_fd = open(path, flags, 0644);
         if (file_fd < 0) {
-            LOG_ERROR("Impossible de créer %s: %s\n", path, strerror(errno));
+            LOG_ERROR("Impossible de créer/ouvrir %s: %s\n", path, strerror(errno));
             return;
         }
 
-        LOG_INFO("Téléchargement de %s (%u octets)...\n", req->fichier, resp->filesize);
+        if (req->offset > 0) {
+            if (lseek(file_fd, req->offset, SEEK_SET) == (off_t) -1) {
+                LOG_ERROR("Erreur lseek sur %s: %s\n", path, strerror(errno));
+                close(file_fd);
+                return;
+            }
+        }
+
+        LOG_INFO("Téléchargement de %s (%u octets à partir de l'offset %u)...\n", req->fichier, resp->filesize, req->offset);
         char buffer[FILE_CHUNK_SIZE];
-        uint32_t total = 0;
+        uint32_t bytes_to_read = resp->filesize - req->offset;
+        uint32_t total         = 0;
         ssize_t n;
-        while (total < resp->filesize) {
-            size_t a_lire = (resp->filesize - total < FILE_CHUNK_SIZE) ? (resp->filesize - total) : FILE_CHUNK_SIZE;
+
+        while (total < bytes_to_read) {
+            size_t a_lire = (bytes_to_read - total < FILE_CHUNK_SIZE) ? (bytes_to_read - total) : FILE_CHUNK_SIZE;
             n             = rio_readn(fd, buffer, a_lire);
-            if (n <= 0)
+            if (n <= 0) {
+                LOG_ERROR("Connexion interrompue pendant le téléchargement de %s\n", req->fichier);
+                enregistrer_echec_telechargement(req->fichier, total + req->offset, resp->filesize);
                 break;
+            }
             Rio_writen(file_fd, buffer, (size_t) n);
             total += (uint32_t) n;
         }
         close(file_fd);
-        LOG_INFO("Téléchargement terminé (%u octets).\n", total);
+        if (total == bytes_to_read) {
+            LOG_INFO("Téléchargement terminé (%u octets).\n", total);
+        } else {
+            LOG_INFO("Téléchargement interrompu à %u/%u octets.\n", total + req->offset, resp->filesize);
+        }
+
     } else if (req->type == LS && resp->code == OK) {
         char buffer[MAXBUF];
         uint32_t total = 0;
